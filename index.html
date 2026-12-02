@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Virtual Room V4.6 - Voz, Chat & Compartilhamento</title>
+    <title>Virtual Room V4.7 - Voz, Chat & Compartilhamento</title>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,32 +53,17 @@
                 <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 mb-1">
                     <i class="fa-solid fa-headset text-2xl" aria-hidden="true"></i>
                 </div>
-                <h1 class="text-2xl font-bold tracking-tight text-white">Sala Virtual Instantânea <span class="text-xs text-indigo-400">V4.6</span></h1>
+                <h1 class="text-2xl font-bold tracking-tight text-white">Virtual Room <span class="text-xs text-indigo-400">V4.7</span></h1>
                 <p class="text-xs sm:text-sm text-slate-400">Bate-papo por voz, texto e compartilhamento de tela sem cadastro.</p>
             </div>
 
             <form id="login-form" class="space-y-4 relative z-10">
                 <div>
-                    <label for="username-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Seu Nome *</label>
+                    <label for="username-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Seu nome ou apelido</label>
                     <div class="relative">
                         <i class="fa-solid fa-user absolute left-3.5 top-3.5 text-slate-500 text-sm" aria-hidden="true"></i>
-                        <input type="text" id="username-input" required maxlength="30" placeholder="Ex: Ana Souza" autocomplete="nickname"
+                        <input type="text" id="username-input" required maxlength="30" placeholder="Escolha um nome" autocomplete="nickname"
                             class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all">
-                    </div>
-                </div>
-
-                <div>
-                    <div class="flex justify-between items-center mb-1.5">
-                        <label for="room-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">ID da Sala *</label>
-                        <button type="button" id="random-room-btn" class="text-[11px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium">
-                            <i class="fa-solid fa-wand-magic-sparkles text-[10px]" aria-hidden="true"></i>
-                            <span>Gerar ID</span>
-                        </button>
-                    </div>
-                    <div class="relative">
-                        <i class="fa-solid fa-door-open absolute left-3.5 top-3.5 text-slate-500 text-sm" aria-hidden="true"></i>
-                        <input type="text" id="room-input" required maxlength="40" placeholder="Ex: reuniao-projeto" autocomplete="off"
-                            class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all font-mono">
                     </div>
                 </div>
 
@@ -89,7 +74,7 @@
 
                 <button type="submit" id="enter-btn"
                     class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 group">
-                    <span>Entrar na Sala Virtual</span>
+                    <span>Entrar no Virtual Room</span>
                     <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                 </button>
             </form>
@@ -110,13 +95,11 @@
                         <span id="status-dot" class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
                     </span>
                     <h2 class="font-bold text-xs sm:text-sm tracking-wide text-slate-100 flex items-center gap-2">
-                        <span>Sala:</span>
-                        <span id="current-room-label" class="text-indigo-400 font-mono font-semibold"></span>
+                        <span>Virtual Room</span>
                     </h2>
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <span id="role-badge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-950/80 text-indigo-300 border border-indigo-800/60">Anfitrião</span>
                     <span id="connection-status-pill" role="status" class="text-xs px-3 py-1 rounded-full border font-medium bg-emerald-950/80 text-emerald-400 border-emerald-800/60">Online</span>
                 </div>
             </div>
@@ -152,7 +135,7 @@
 
                 <div class="flex items-center gap-2 sm:gap-3">
                     <button id="audio-settings-btn" class="btn btn-slate" title="Configurações de áudio" aria-label="Configurações de áudio"><i class="fa-solid fa-gear"></i></button>
-                    <button id="copy-link-btn" aria-label="Copiar link da sala" class="btn btn-slate">
+                    <button id="copy-link-btn" aria-label="Copiar link do Virtual Room" class="btn btn-slate">
                         <i class="fa-solid fa-link text-indigo-400" aria-hidden="true"></i>
                         <span class="hidden sm:inline">Copiar Link</span>
                     </button>
@@ -186,7 +169,7 @@
                 <div id="messages-container" aria-live="polite" class="flex-1 p-4 overflow-y-auto space-y-3 scrollbar-custom text-xs sm:text-sm">
                     <div class="text-center my-1">
                         <span class="text-[11px] bg-slate-800/60 text-slate-400 px-3 py-1 rounded-full border border-slate-700/50 inline-block">
-                            🎉 Sala aberta! Compartilhe o link para outros entrarem.
+                            Bem-vindo! Compartilhe o link para convidar outras pessoas.
                         </span>
                     </div>
                 </div>
@@ -202,7 +185,7 @@
             </div>
 
             <div id="users-panel" class="flex-1 p-4 overflow-y-auto space-y-3 scrollbar-custom hidden">
-                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Participantes na Sala</h4>
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Participantes online</h4>
                 <div id="participants-list" class="space-y-2"></div>
             </div>
         </div>
@@ -235,7 +218,7 @@
         <label class="block text-xs text-slate-300" id="share-audio-bit-wrap">Limite de áudio<select id="share-audio-bit" class="block mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-sm"><option value="96">96 kbps</option><option value="128">128 kbps</option><option value="192" selected>192 kbps</option></select></label>
         </div>
         <div id="share-advanced-info" hidden class="space-y-2">
-        <label class="flex items-center gap-2 text-sm"><input id="share-stats" type="checkbox" checked class="accent-indigo-500"> Exibir estatísticas da minha transmissão</label>
+
         <p class="text-xs text-slate-400">A resolução, o FPS e o bitrate reais dependem da captura, do navegador e da rede. 90/120 FPS dependem do monitor, aplicativo, navegador, codificador e rede. Cada espectador recebe uma transmissão P2P separada.</p>
         </div>
         <button type="submit" class="btn btn-indigo w-full justify-center">Selecionar tela / aplicativo</button>
@@ -267,7 +250,7 @@
           <label><input type="checkbox" id="mic-comp" class="accent-indigo-500"> Compressor de voz suave</label>
         </div>
         </div>
-        <label class="flex gap-2 items-center text-sm"><input id="receive-stats" type="checkbox" checked class="accent-indigo-500"> Mostrar estatísticas das telas recebidas por padrão</label>
+
         <div class="border-t border-slate-700/80 pt-3 space-y-2">
           <h3 class="text-sm font-semibold text-slate-200"><i class="fa-solid fa-bell text-indigo-400 mr-1" aria-hidden="true"></i> Efeitos sonoros</h3>
           <label class="flex items-center gap-2 text-sm"><input id="sfx-enabled" type="checkbox" checked class="accent-indigo-500"> Ativar sons de ações</label>
@@ -294,8 +277,9 @@
     // ============================================================
     // CONFIG
     // ============================================================
-    const VERSION = '4.0';
-    const ROOM_PREFIX = 'vroom-v4'; // evita colisão de salas com V2/V3
+    const VERSION = '4.7';
+    const ROOM_PREFIX = 'vroom-mattiuz1-single'; // espaço único do projeto, separado das versões anteriores
+    const ROOM_ID = 'general';
     const LIMITS = { mic: 12000, audio: 1800, worklet: 2500, peer: 12000, claim: 8000, lobby: 12000, attempts: 3 };
     const MAX_PARTICIPANTS = 6; // mesh P2P: cada pessoa a mais aumenta muito o uso de banda
     const RTC_CONFIG = {
@@ -313,7 +297,7 @@
     // ============================================================
     let peer = null;            // identidade do participante (id único)
     let registry = null;        // Peer "recepção" da sala (id fixo). Quem o possui é o anfitrião.
-    let myUsername = '', roomId = '', myPeerId = '', hostPeerId = '';
+    let myUsername = '', myPeerId = '', hostPeerId = `${ROOM_PREFIX}-${ROOM_ID}-host`;
     let isHost = false, connected = false, micOn = false, isSharing = false;
     let localAudioStream = null, localDisplayStream = null, audioCtx = null, silentStream = null;
     let rawMicStream = null, micChain = null, gateReady = false; // microfone bruto + cadeia de limpeza de ruído
@@ -333,9 +317,7 @@
     const gains = new Map();     // mesma chave -> { src, gain } (WebAudio)
     let draggingVol = false, pendingList = false;
     let shareConfig = null, capturePending = false;
-    let ownStatsDefault = true;
-    try { ownStatsDefault = localStorage.getItem('vroom-own-stats') !== 'false'; } catch (_) {}
-    const audioDefaults = { mic:'', output:'', bitrate:64, echo:true, noise:true, agc:true, filter:false, gate:false, threshold:15, comp:false, stats:true, sfx:true, sfxChat:true, sfxVolume:25 };
+    const audioDefaults = { mic:'', output:'', bitrate:64, echo:true, noise:true, agc:true, filter:false, gate:false, threshold:15, comp:false, sfx:true, sfxChat:true, sfxVolume:25 };
     let audioSettings = {...audioDefaults};
     try { audioSettings = {...audioDefaults, ...JSON.parse(localStorage.getItem('vroom-v4-audio') || '{}')}; } catch (_) {}
     const statsHistory = new WeakMap();
@@ -349,9 +331,9 @@
     // ============================================================
     const $ = (id) => document.getElementById(id);
     const loginModal = $('login-modal'), loginForm = $('login-form');
-    const usernameInput = $('username-input'), roomInput = $('room-input'), randomRoomBtn = $('random-room-btn');
+    const usernameInput = $('username-input');
     const loginStatus = $('login-status'), loginStatusIcon = $('login-status-icon'), loginStatusText = $('login-status-text'), enterBtn = $('enter-btn');
-    const appContainer = $('app-container'), currentRoomLabel = $('current-room-label'), roleBadge = $('role-badge');
+    const appContainer = $('app-container');
     const statusPill = $('connection-status-pill'), statusDot = $('status-dot'), statusPing = $('status-ping');
     const videoPlaceholder = $('video-placeholder'), screensGrid = $('screens-grid');
     const sharesBar = $('shares-bar'), placeholderTitle = $('placeholder-title'), placeholderDesc = $('placeholder-desc');
@@ -381,7 +363,6 @@
     function stopTracks(stream) { stream?.getTracks().forEach(t => t.stop()); }
     const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
     const nowTime = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    const sanitizeRoomId = (s) => s.toLowerCase().trim().replace(/[^a-z0-9_-]/g, '-').slice(0, 40);
 
     function escapeHtml(text) {
         const div = document.createElement('div');
@@ -481,7 +462,7 @@
         return {...config, bit:recommendedBitrate(config.res,config.fps), codec:'auto', priority:'maintain-framerate', startBit:0, audioBit:192};
     }
     // Configurações locais; não alteram o protocolo de entrada na sala.
-    const audioControls = {mic:'mic-device',output:'output-device',bitrate:'voice-bit',echo:'mic-echo',noise:'mic-noise',agc:'mic-agc',filter:'mic-filter',gate:'mic-gate',threshold:'gate-threshold',comp:'mic-comp',stats:'receive-stats',sfx:'sfx-enabled',sfxChat:'sfx-chat',sfxVolume:'sfx-volume'};
+    const audioControls = {mic:'mic-device',output:'output-device',bitrate:'voice-bit',echo:'mic-echo',noise:'mic-noise',agc:'mic-agc',filter:'mic-filter',gate:'mic-gate',threshold:'gate-threshold',comp:'mic-comp',sfx:'sfx-enabled',sfxChat:'sfx-chat',sfxVolume:'sfx-volume'};
     async function listAudioDevices() {
         try {
             const devices = await navigator.mediaDevices.enumerateDevices();
@@ -522,8 +503,6 @@
         if (getConfigMode('audio') === 'simple') applySimpleAudioDefaults(audioSettings);
         saveConfigMode('audio');
         try { localStorage.setItem('vroom-v4-audio',JSON.stringify(audioSettings)); } catch (_) {}
-        // O padrão das telas recebidas vale também para as transmissões já abertas.
-        for (const [id,t] of screenTiles) if (id !== 'self') { t.statsOverride = undefined; syncStatsVisibility(id,t); }
         try { await applyOutput(); } catch(e) { $('audio-settings-status').textContent = e.message; return; }
         voiceCalls.forEach(c => tuneCall(c,'voice'));
         $('audio-options').close();
@@ -584,23 +563,18 @@
     // INIT / LOGIN
     // ============================================================
     window.addEventListener('DOMContentLoaded', () => {
-        const rParam = new URLSearchParams(location.search).get('room');
-        if (rParam) roomInput.value = sanitizeRoomId(rParam); else generateRandomRoom();
+        // Links antigos com ?room= não alteram mais a sala única.
+        if (new URLSearchParams(location.search).has('room')) {
+            try { history.replaceState(null, '', location.pathname); } catch (_) {}
+        }
         if (!navigator.mediaDevices?.getDisplayMedia) shareScreenBtn.classList.add('hidden'); // ex.: celulares
     });
-
-    randomRoomBtn.addEventListener('click', generateRandomRoom);
-    function generateRandomRoom() {
-        roomInput.value = `sala-${Math.random().toString(36).substring(2, 8)}`;
-    }
 
     loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         myUsername = clean(usernameInput.value, 30);
-        roomId = sanitizeRoomId(roomInput.value).replace(/^-+|-+$/g, '');
-        if (!myUsername || !roomId) { setLoginState('error', 'Informe um nome e um ID de sala válidos.'); return; }
+        if (!myUsername) { setLoginState('error', 'Informe um nome válido.'); return; }
         const token = ++session;
-        hostPeerId = `${ROOM_PREFIX}-${roomId}-host`;
         diag('Iniciando login');
 
         try {
@@ -766,7 +740,7 @@
     // ============================================================
     function createPeer(token = session) {
         return new Promise((resolve, reject) => {
-            const id = `${ROOM_PREFIX}-${roomId}-peer-${Math.random().toString(36).slice(2, 9)}`;
+            const id = `${ROOM_PREFIX}-${ROOM_ID}-peer-${Math.random().toString(36).slice(2, 9)}`;
             let opened = false, settled = false;
             const p = peer = new Peer(id, { debug: 2, config: RTC_CONFIG });
             const timer = setTimeout(() => {
@@ -904,7 +878,7 @@
                         if (token === session) failLogin('Falha ao entrar: ' + err.message);
                     });
                 }, 1500 * (attempt + 1));
-            } else failLogin('Não foi possível conectar ao anfitrião. Confira se ambos usam a V4 ou posterior e o mesmo ID.');
+            } else failLogin('Não foi possível entrar. Confira se todos estão usando a V4.7 ou uma versão compatível.');
         };
         lobbyRetry = retry;
         lobby.on('open', () => diag('Canal do lobby aberto; aguardando participantes'));
@@ -933,18 +907,12 @@
         diag('Sala aberta', { host: isHost });
         loginModal.classList.add('hidden');
         appContainer.classList.remove('hidden');
-        currentRoomLabel.textContent = roomId;
         userSelfLabel.textContent = myUsername;
         setStatus('online');
-        updateRoleUI();
-        appendSystemMsg(isHost ? 'Você criou a sala. Aguardando participantes...' : 'Você entrou na sala virtual!');
+
+        appendSystemMsg('Você entrou no Virtual Room!');
         if (localAudioStream) watchSpeaking('self', localAudioStream);
         updateParticipantsList();
-        try { history.replaceState(null, '', `?room=${encodeURIComponent(roomId)}`); } catch (_) {}
-    }
-
-    function updateRoleUI() {
-        roleBadge.classList.toggle('hidden', !isHost);
     }
 
     // Se o anfitrião sair, um dos que ficaram assume o id da sala
@@ -955,9 +923,8 @@
             if (token !== session || !connected || registry || pendingClaim || [...peerConnections.values()].some(p => p.isHost)) return;
             if (await tryClaim(token) && token === session) {
                 isHost = true;
-                updateRoleUI();
+
                 broadcastData({ type: 'host-changed' });
-                appendSystemMsg('Você agora é o anfitrião da sala.');
                 updateParticipantsList();
                 return;
             }
@@ -1252,7 +1219,7 @@
         return {text,source};
     }
     function statsVisible(id,t) {
-        return t.statsOverride ?? (id === 'self' ? !!shareConfig?.stats : !!audioSettings.stats);
+        return t.statsOverride === true; // cada nova transmissão começa sem estatísticas
     }
     function syncStatsVisibility(id,t) {
         const visible = statsVisible(id,t);
@@ -1674,7 +1641,7 @@
         const w = window.open('', '_blank');
         if (!w) { showToast('O navegador bloqueou a nova guia. Permita pop-ups para este site.'); return; }
         const d = w.document;
-        d.title = `${tileTitle(id)} - Sala ${roomId}`;
+        d.title = `${tileTitle(id)} - Virtual Room`;
         d.body.style.cssText = 'margin:0;background:#000;height:100vh;display:flex;align-items:center;justify-content:center;';
         const v = d.createElement('video');
         v.autoplay = true;
@@ -1743,15 +1710,13 @@
     // ---- Compartilhar a minha tela ----
     shareScreenBtn.addEventListener('click', () => {
         if (isSharing) { stopScreenSharing(); return; }
-        if (!capturePending) { $('share-stats').checked = ownStatsDefault; setConfigMode('share', 'simple'); playSfx('open'); $('share-options').showModal(); }
+        if (!capturePending) { setConfigMode('share', 'simple'); playSfx('open'); $('share-options').showModal(); }
     });
     $('share-options-form').addEventListener('submit', async e => {
         e.preventDefault();
         if (capturePending || isSharing || !connected) return;
-        let config = { res: $('share-res').value, fps: Number($('share-fps').value), bit: Number($('share-bit').value), audio: $('share-audio').value, audioBit: Number($('share-audio-bit').value), stats: $('share-stats').checked, codec: $('share-codec').value, priority: $('share-priority').value, startBit: Number($('share-start-bit').value) };
+        let config = { res: $('share-res').value, fps: Number($('share-fps').value), bit: Number($('share-bit').value), audio: $('share-audio').value, audioBit: Number($('share-audio-bit').value), codec: $('share-codec').value, priority: $('share-priority').value, startBit: Number($('share-start-bit').value) };
         if (getConfigMode('share') === 'simple') config = applySimpleShareDefaults(config);
-        ownStatsDefault = config.stats;
-        try { localStorage.setItem('vroom-own-stats',String(ownStatsDefault)); } catch (_) {}
         $('share-options').close();
         const token = session; capturePending = true; shareScreenBtn.disabled = true;
         let stream;
@@ -1912,7 +1877,7 @@
     tabUsersBtn.addEventListener('click', () => selectTab('users'));
 
     copyLinkBtn.addEventListener('click', async () => {
-        const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(roomId)}`;
+        const url = `${location.origin}${location.pathname}`;
         try {
             await navigator.clipboard.writeText(url);
         } catch (_) {
@@ -1923,7 +1888,7 @@
             try { document.execCommand('copy'); } catch (__) {}
             ta.remove();
         }
-        showToast('Link da sala copiado com sucesso!');
+        showToast('Link do Virtual Room copiado!');
     });
 
     function destroyAll() {
@@ -1959,7 +1924,7 @@
 
     leaveBtn.addEventListener('click', () => {
         destroyAll();
-        location.href = `${location.pathname}?room=${encodeURIComponent(roomId)}`;
+        location.href = location.pathname;
     });
 
     // Avisa os outros imediatamente ao fechar a aba
