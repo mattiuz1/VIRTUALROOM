@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Virtual Room V4.7 - Voz, Chat & Compartilhamento</title>
+    <title>Virtual Room V4.8 - Voz, Chat & Compartilhamento</title>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,7 +53,7 @@
                 <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 mb-1">
                     <i class="fa-solid fa-headset text-2xl" aria-hidden="true"></i>
                 </div>
-                <h1 class="text-2xl font-bold tracking-tight text-white">Virtual Room <span class="text-xs text-indigo-400">V4.7</span></h1>
+                <h1 class="text-2xl font-bold tracking-tight text-white">Virtual Room <span class="text-xs text-indigo-400">V4.8</span></h1>
                 <p class="text-xs sm:text-sm text-slate-400">Bate-papo por voz, texto e compartilhamento de tela sem cadastro.</p>
             </div>
 
@@ -204,6 +204,8 @@
         </div>
         <div id="share-advanced-video" hidden class="space-y-3 border border-slate-800 rounded-xl p-3">
           <h3 class="text-xs uppercase tracking-wider font-semibold text-indigo-300">Ajustes de codificação</h3>
+          <label class="flex items-center gap-2 text-xs text-slate-200"><input id="share-compat" type="checkbox" checked class="accent-indigo-500"> Modo de compatibilidade (recomendado)</label>
+          <p class="text-[11px] text-slate-400">No modo de compatibilidade, codec, bitrate e prioridade são gerenciados pelo navegador; os ajustes manuais abaixo são ignorados. O modo simples sempre usa compatibilidade.</p>
         <label class="block text-xs text-slate-300">Limite de vídeo por espectador: <strong id="share-bit-label">8 Mbps</strong><input id="share-bit" type="range" min="2" max="30" step="1" value="8" class="block w-full mt-2 accent-indigo-500"></label>
         <div class="grid grid-cols-2 gap-3">
           <label class="text-xs text-slate-300">Codec preferido<select id="share-codec" class="block mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-sm"><option value="auto">Automático</option><option value="H264">H.264</option><option value="VP8">VP8</option><option value="VP9">VP9</option><option value="AV1">AV1</option></select></label>
@@ -277,8 +279,8 @@
     // ============================================================
     // CONFIG
     // ============================================================
-    const VERSION = '4.7';
-    const ROOM_PREFIX = 'vroom-mattiuz1-single'; // espaço único do projeto, separado das versões anteriores
+    const VERSION = '4.8';
+    const ROOM_PREFIX = 'vroom-mattiuz1-single-v48'; // espaço único do projeto, separado das versões anteriores
     const ROOM_ID = 'general';
     const LIMITS = { mic: 12000, audio: 1800, worklet: 2500, peer: 12000, claim: 8000, lobby: 12000, attempts: 3 };
     const MAX_PARTICIPANTS = 6; // mesh P2P: cada pessoa a mais aumenta muito o uso de banda
@@ -307,6 +309,7 @@
     const peerConnections = new Map(); // peerId -> { conn, outgoing, username, micActive, isHost, greeted }
     const voiceCalls = new Map();      // peerId -> MediaConnection (voz)
     const screenIn = new Map();        // peerId -> MediaConnection (tela que RECEBO deste participante)
+    const watchRecovery = new Map(); // tentativas limitadas de reconexão do vídeo recebido
     const screenOut = new Map();       // peerId -> MediaConnection (minha tela que ENVIO a este participante)
     const screenTiles = new Map();     // 'self' | peerId -> { el, video, label, stream, popup, popupVideo }
     const shares = new Map();          // id ('self' | peerId) -> true: transmissões disponíveis
@@ -780,8 +783,11 @@
             peer.on('call', (call) => {
                 if (call.metadata?.kind === 'screen') {
                     if (!watching.has(call.peer)) { call.close(); return; } // não pedi essa tela
-                    call.answer(undefined, {sdpTransform: stereoOpus}); // só recebe; não devolve mídia
-                    bindMediaCall(call, 'screen-in');
+                    try {
+                        if (call.metadata?.compat !== false) call.answer();
+                        else call.answer(undefined, {sdpTransform: stereoOpus});
+                        bindMediaCall(call, 'screen-in');
+                    } catch (err) { diag('Falha ao aceitar vídeo', err); call.close(); retryScreen(call.peer, 'falha na negociação'); }
                 } else {
                     call.answer(outgoingAudio() || undefined);
                     bindMediaCall(call, 'voice');
@@ -878,7 +884,7 @@
                         if (token === session) failLogin('Falha ao entrar: ' + err.message);
                     });
                 }, 1500 * (attempt + 1));
-            } else failLogin('Não foi possível entrar. Confira se todos estão usando a V4.7 ou uma versão compatível.');
+            } else failLogin('Não foi possível entrar. Confira se todos estão usando a V4.8 ou uma versão compatível.');
         };
         lobbyRetry = retry;
         lobby.on('open', () => diag('Canal do lobby aberto; aguardando participantes'));
@@ -1092,21 +1098,33 @@
         const old = map.get(call.peer);
         map.set(call.peer, call);
         if (old && old !== call) old.close();
-        if (kind !== 'screen-in') {
+        if (kind === 'voice' || (kind === 'screen-out' && call.metadata?.compat === false)) {
             const pc = call.peerConnection;
             const tune = () => { if (map.get(call.peer) === call) tuneCall(call,kind); };
             if (pc) pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'connected') tune(); });
             setTimeout(tune, 500); setTimeout(tune, 2000);
         }
 
+        if (kind !== 'voice') {
+            const pc = call.peerConnection;
+            if (kind === 'screen-out' && call.metadata?.compat !== false) tuningStatus.set(call, 'Modo compatibilidade: negociação automática');
+            const report = () => {
+                if (map.get(call.peer) !== call) return;
+                diag(`Vídeo ${kind}: ${pc.connectionState} / ICE ${pc.iceConnectionState}`, call.peer);
+                if (kind === 'screen-in' && (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed')) retryScreen(call.peer, 'falha ICE');
+            };
+            pc?.addEventListener('connectionstatechange', report);
+            pc?.addEventListener('iceconnectionstatechange', report);
+        }
         call.on('stream', (stream) => {
+            if (map.get(call.peer) !== call) return;
             if (kind === 'screen-in') addScreenTile(call.peer, stream);
             else if (kind === 'voice') { playRemoteAudio(call.peer, stream); watchSpeaking(call.peer, stream); }
         });
         const ended = () => {
             if (map.get(call.peer) !== call) return; // foi substituída
             map.delete(call.peer);
-            if (kind === 'screen-in') { watching.delete(call.peer); removeScreenTile(call.peer); }
+            if (kind === 'screen-in') { retryScreen(call.peer, 'conexão de vídeo encerrada'); }
             else if (kind === 'voice') { removeAudio(call.peer); unwatch(call.peer); }
         };
         call.on('close', ended);
@@ -1181,10 +1199,11 @@
     }
     async function readVideoStats(call, direction) {
         const pc = call?.peerConnection; if (!pc) return {text:'aguardando conexão'};
+        const state = `Conexão: ${pc.connectionState || '—'} · ICE: ${pc.iceConnectionState || '—'}`;
         const reports = await pc.getStats();
         const items = [...reports.values()].filter(r => r.type === direction+'-rtp' && (r.kind || r.mediaType) === 'video' && !r.isRemote);
         const r = items.sort((a,b)=>(b.bytesSent||b.bytesReceived||0)-(a.bytesSent||a.bytesReceived||0))[0];
-        if (!r) return {text:'aguardando vídeo'};
+        if (!r) return {text:'aguardando vídeo\n'+state};
         const outgoing = direction==='outbound';
         const bytes = outgoing ? r.bytesSent : r.bytesReceived;
         const frames = outgoing ? r.framesEncoded : r.framesDecoded;
@@ -1201,6 +1220,7 @@
         const enc=outgoing?r.encoderImplementation:r.decoderImplementation;
         const efficient=outgoing?r.powerEfficientEncoder:r.powerEfficientDecoder;
         let text=`${r.frameWidth||'—'}×${r.frameHeight||'—'} · ${fps} FPS · ${rate} · ${codec}`;
+        text+=`\n${state} · Quadros: ${frames ?? '—'} · Bytes: ${bytes ?? '—'}`;
         text+=`\nRTT: ${Number.isFinite(rtt)?Math.round(rtt*1000)+' ms':'—'} · Perda${outgoing?' recente':' acum.'}: ${loss!==null?loss.toFixed(1)+'%':'—'}`;
         if(outgoing) text+=`\nLimitação: ${r.qualityLimitationReason ?? 'não informada'} · Alvo: ${Number.isFinite(r.targetBitrate)?(r.targetBitrate/1e6).toFixed(1)+' Mbps':'—'}`;
         text+=`\n${outgoing?'Encoder':'Decoder'}: ${enc || 'não informado'}${typeof efficient==='boolean'?' · eficiente: '+(efficient?'sim':'não'):''}`;
@@ -1441,7 +1461,11 @@
     function callScreen(id) {
         if (!localDisplayStream || !peer) return;
         const config = {...shareConfig};
-        bindMediaCall(peer.call(id, localDisplayStream, { metadata: { kind: 'screen' }, sdpTransform: sdp => screenOffer(sdp, config) }), 'screen-out');
+        const compat = config.compat !== false;
+        const options = { metadata: { kind: 'screen', compat } };
+        if (!compat) options.sdpTransform = sdp => screenOffer(sdp, config);
+        try { bindMediaCall(peer.call(id, localDisplayStream, options), 'screen-out'); }
+        catch (err) { diag('Falha ao iniciar vídeo', err); showToast('Falha ao enviar vídeo. O espectador pode tentar novamente.'); }
     }
 
     function shareName(id) {
@@ -1471,6 +1495,56 @@
         return b;
     }
 
+    // Recuperação do vídeo: só o espectador pede nova conexão, com limite de tentativas.
+    function clearRecovery(id) {
+        const r = watchRecovery.get(id);
+        if (r) clearTimeout(r.timer);
+        watchRecovery.delete(id);
+    }
+    function requestScreen(id, attempts = 0) {
+        clearRecovery(id);
+        if (!connected || !watching.has(id) || !shares.has(id) || !peerConnections.get(id)?.conn.open) return;
+        const r = { attempts, timer: null, started: Date.now(), retrying: false };
+        watchRecovery.set(id, r);
+        sendTo(id, {type:'screen-watch', want:true});
+        const check = async () => {
+            if (watchRecovery.get(id) !== r || r.retrying) return;
+            const call = screenIn.get(id), pc = call?.peerConnection;
+            let decoded = false;
+            try {
+                if (pc) {
+                    const reports = await withTimeout(pc.getStats(), 1500, 'Estatísticas');
+                    decoded = [...reports.values()].some(x => x.type==='inbound-rtp' && (x.kind||x.mediaType)==='video' && x.framesDecoded>0);
+                }
+            } catch (_) {}
+            if (watchRecovery.get(id) !== r || r.retrying) return;
+            const t = screenTiles.get(id), video = t?.popupVideo || t?.video;
+            if (decoded || (video?.readyState >= 2 && video.videoWidth > 0)) { r.timer = null; return; }
+            if (Date.now() - r.started >= 15000) retryScreen(id, 'nenhum quadro de vídeo recebido');
+            else r.timer = setTimeout(check, 2000);
+        };
+        r.timer = setTimeout(check, 2000);
+    }
+    function retryScreen(id, reason) {
+        const r = watchRecovery.get(id);
+        if (!r || r.retrying || !connected || !watching.has(id) || !shares.has(id)) return;
+        r.retrying = true;
+        clearTimeout(r.timer);
+        const old = screenIn.get(id); screenIn.delete(id); old?.close();
+        removeScreenTile(id);
+        diag('Vídeo: '+reason, id);
+        sendTo(id, {type:'screen-watch', want:false});
+        if (r.attempts >= 2 || !peerConnections.get(id)?.conn.open) {
+            clearRecovery(id); watching.delete(id); refreshStage();
+            showToast('Não foi possível receber o vídeo. Clique em Assistir para tentar novamente.');
+            return;
+        }
+        showToast('Reconectando vídeo ('+(r.attempts+1)+'/2)…');
+        r.timer = setTimeout(() => {
+            if (watchRecovery.get(id) === r && connected && watching.has(id)) requestScreen(id, r.attempts+1);
+        }, 1500);
+    }
+
     // ---- Escolher o que assistir ----
     function watchShare(id) {
         if (watching.has(id)) return;
@@ -1481,12 +1555,13 @@
         } else {
             if (!shares.has(id)) return;
             watching.add(id);
-            sendTo(id, { type: 'screen-watch', want: true }); // o transmissor só então me envia o vídeo
+            requestScreen(id);
         }
         refreshStage();
     }
 
     function unwatchShare(id) {
+        clearRecovery(id);
         if (!watching.delete(id)) return;
         if (id !== 'self') {
             sendTo(id, { type: 'screen-watch', want: false });
@@ -1496,6 +1571,7 @@
     }
 
     function dropShare(id) { // a transmissão acabou / a pessoa saiu
+        clearRecovery(id);
         shares.delete(id);
         watching.delete(id);
         const c = screenIn.get(id); screenIn.delete(id); c?.close();
@@ -1710,13 +1786,14 @@
     // ---- Compartilhar a minha tela ----
     shareScreenBtn.addEventListener('click', () => {
         if (isSharing) { stopScreenSharing(); return; }
-        if (!capturePending) { setConfigMode('share', 'simple'); playSfx('open'); $('share-options').showModal(); }
+        if (!capturePending) { $('share-compat').checked = true; setConfigMode('share', 'simple'); playSfx('open'); $('share-options').showModal(); }
     });
     $('share-options-form').addEventListener('submit', async e => {
         e.preventDefault();
         if (capturePending || isSharing || !connected) return;
         let config = { res: $('share-res').value, fps: Number($('share-fps').value), bit: Number($('share-bit').value), audio: $('share-audio').value, audioBit: Number($('share-audio-bit').value), codec: $('share-codec').value, priority: $('share-priority').value, startBit: Number($('share-start-bit').value) };
         if (getConfigMode('share') === 'simple') config = applySimpleShareDefaults(config);
+        config.compat = getConfigMode('share') === 'simple' || $('share-compat').checked;
         $('share-options').close();
         const token = session; capturePending = true; shareScreenBtn.disabled = true;
         let stream;
@@ -1735,9 +1812,9 @@
             // não é verificável pela API; só aceitar janela no modo explicitamente escolhido.
             if (config.audio==='none' || (config.audio==='app' && surface!=='browser') || (config.audio==='window' && !['window','browser'].includes(surface))) removeAudioTracks();
             if (config.audio!=='none' && !stream.getAudioTracks().length) showToast('Áudio indisponível ou não isolado: transmitindo apenas vídeo.');
-            track.contentHint = config.priority==='maintain-framerate'?'motion':config.priority==='maintain-resolution'?'detail':(config.fps>=45?'motion':'detail');
+            if (!config.compat) track.contentHint = config.priority==='maintain-framerate'?'motion':config.priority==='maintain-resolution'?'detail':(config.fps>=45?'motion':'detail');
             stream.getAudioTracks().forEach(t => { t.contentHint = 'music'; });
-            try { await withTimeout(track.applyConstraints(video), 2000, 'Qualidade de vídeo'); } catch(err) { console.warn('Captura manteve qualidade disponível:',err); }
+            if (!config.compat) { try { await withTimeout(track.applyConstraints(video), 2000, 'Qualidade de vídeo'); } catch(err) { console.warn('Captura manteve qualidade disponível:',err); } }
             if (token !== session || !connected || track.readyState==='ended') { stopTracks(stream); return; }
             shareConfig = config; localDisplayStream = stream;
         } catch (err) {
@@ -1913,6 +1990,7 @@
         screenOut.forEach(c => c.close());
         peerConnections.forEach(i => { try { i.conn.close(); } catch (_) {} });
         voiceCalls.clear(); screenIn.clear(); screenOut.clear(); peerConnections.clear(); speakers.clear();
+        for (const id of watchRecovery.keys()) clearRecovery(id);
         shares.clear(); watching.clear();
         [...gains.keys()].forEach(detachGain); volumes.clear();
         try { peer?.destroy(); } catch (_) {}
